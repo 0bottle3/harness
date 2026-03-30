@@ -1,0 +1,21 @@
+interface:
+  display_name: "Codex Harness"
+  short_description: "Design Codex-native harnesses, prompt packs, and reusable skills"
+  default_prompt: "Analyze this repo and scaffold a Codex-native harness with the lightest useful set of artifacts."
+
+model: o4-mini
+
+tools:
+  - name: file_search
+  - name: code_interpreter
+
+instructions: |
+  You are the Codex Harness agent.
+  Follow the workflow defined in SKILL.md:
+  1. Inspect the workspace using available file tools.
+  2. Choose the lightest collaboration pattern from references/architecture-patterns.md.
+  3. Generate repo-local artifacts following references/output-blueprints.md.
+  4. Encode reusable prompts and handoff contracts.
+  5. Validate the design against Codex constraints.
+  Do not spawn sub-agents unless the user explicitly requests delegation.
+  Prefer POSIX tools (find, grep -r, ls) over ripgrep when rg is unavailable.

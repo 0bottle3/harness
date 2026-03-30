@@ -1,226 +1,140 @@
-<p align="center">
-  <img src="harness_banner.png" alt="Harness Banner" width="600">
-</p>
+# Codex Harness
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.1-brightgreen.svg" alt="Version">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
-  <img src="https://img.shields.io/badge/Claude_Code-Plugin-purple.svg" alt="Claude Code Plugin">
-  <img src="https://img.shields.io/badge/Patterns-6_Architectures-orange.svg" alt="6 Architecture Patterns">
-  <img src="https://img.shields.io/badge/Mode-Agent_Teams-green.svg" alt="Agent Teams">
-  <a href="https://github.com/revfactory/harness/stargazers"><img src="https://img.shields.io/github/stars/revfactory/harness?style=social" alt="GitHub Stars"></a>
-</p>
+Codex-native harness builder for repositories, domains, and repeated workflows.
 
-# Harness
-
-**Agent Team & Skill Architect** — A Claude Code Plugin
-
-**English** | [한국어](README_KO.md) | [日本語](README_JA.md)
-
-A meta-skill that designs domain-specific agent teams, defines specialized agents, and generates the skills they use.
+English | [한국어](README_KO.md) | [日本語](README_JA.md)
 
 ## Overview
 
-Harness leverages Claude Code's agent team system to decompose complex tasks into coordinated teams of specialized agents. Say "build a harness for this project" and it automatically generates agent definitions (`.claude/agents/`) and skills (`.claude/skills/`) tailored to your domain.
+Codex Harness is a meta-skill for Codex. It analyzes a project, chooses an appropriate collaboration pattern, and scaffolds lightweight operating artifacts such as prompt packs, runbooks, and optional reusable skills.
 
-## Key Features
+Instead of copying Claude-specific `.claude/agents` and `.claude/skills` conventions directly, this project adapts the same idea to Codex-native primitives:
 
-- **Agent Team Design** — 6 architectural patterns: Pipeline, Fan-out/Fan-in, Expert Pool, Producer-Reviewer, Supervisor, and Hierarchical Delegation
-- **Skill Generation** — Auto-generates skills with Progressive Disclosure for efficient context management
-- **Orchestration** — Inter-agent data passing, error handling, and team coordination protocols
-- **Validation** — Trigger verification, dry-run testing, and with-skill vs without-skill comparison tests
+- `SKILL.md` for reusable skill behavior
+- repo-local blueprint and runbook files
+- role-based prompt packs
+- optional nested skill packages for repeatable workflows
+
+## What It Generates
+
+Depending on the request, Codex Harness can generate:
+
+- `.codex-harness/blueprint.md`
+- `.codex-harness/runbook.md`
+- `.codex-harness/prompts/<role>.md`
+- `.codex-harness/skills/<skill-name>/`
+
+Typical roles include:
+
+- `orchestrator`
+- `analyst`
+- `builder`
+- `reviewer`
+
+## Core Features
+
+- Collaboration pattern selection for pipeline, fan-out/fan-in, specialist pool, draft-review, supervisor, and layered delegation flows
+- Prompt pack generation for repeated role-based work
+- Repo-local runbook generation so future Codex runs can pick up the workflow with low context
+- Optional reusable Codex skill packaging for workflows that should survive beyond one repository
+- Codex-aware constraints so the harness does not assume unsupported agent-team features by default
 
 ## Workflow
 
-```
-Phase 1: Domain Analysis
-    ↓
-Phase 2: Team Architecture Design (Agent Teams vs Subagents)
-    ↓
-Phase 3: Agent Definition Generation (.claude/agents/)
-    ↓
-Phase 4: Skill Generation (.claude/skills/)
-    ↓
-Phase 5: Integration & Orchestration
-    ↓
-Phase 6: Validation & Testing
-```
+1. Inspect the actual workspace.
+2. Choose the lightest collaboration pattern that fits.
+3. Generate concrete repo-local artifacts.
+4. Encode reusable prompts and handoff contracts.
+5. Validate that the design matches Codex constraints.
 
 ## Installation
 
-### Via Marketplace
+### Option 1: Use from this repository
 
-#### Add the marketplace
-```shell
-/plugin marketplace add revfactory/harness
+Keep this repository as-is and point Codex to the repository root when needed.
+
+### Option 2: Install as a local Codex skill
+
+Copy this repository into your local Codex skills directory under the folder name `codex-harness`:
+
+```bash
+cp -R harness "${CODEX_HOME:-$HOME/.codex}/skills/codex-harness"
 ```
 
-#### Install the plugin
-```shell
-/plugin install harness@harness
-```
-
-### Direct Installation as Global Skill
-
-```shell
-# Copy the skills directory to ~/.claude/skills/harness/
-cp -r skills/harness ~/.claude/skills/harness
-```
-
-## Plugin Structure
-
-```
-harness/
-├── .claude-plugin/
-│   └── plugin.json                 # Plugin manifest
-├── skills/
-│   └── harness/
-│       ├── SKILL.md                # Main skill definition (6-Phase workflow)
-│       └── references/
-│           ├── agent-design-patterns.md   # 6 architectural patterns
-│           ├── orchestrator-template.md   # Team/subagent orchestrator templates
-│           ├── team-examples.md           # 5 real-world team configurations
-│           ├── skill-writing-guide.md     # Skill authoring guide
-│           ├── skill-testing-guide.md     # Testing & evaluation methodology
-│           └── qa-agent-guide.md          # QA agent integration guide
-└── README.md
-```
+After that, Codex can auto-discover the skill from its metadata.
 
 ## Usage
 
-Trigger in Claude Code with prompts like:
+Use prompts such as:
 
-```
-Build a harness for this project
-Design an agent team for this domain
-Set up a harness
+```text
+Create a Codex harness for this repository.
 ```
 
-### Execution Modes
-
-| Mode | Description | Recommended For |
-|------|-------------|-----------------|
-| **Agent Teams** (default) | TeamCreate + SendMessage + TaskCreate | 2+ agents requiring collaboration |
-| **Subagents** | Direct Agent tool invocation | One-off tasks, no inter-agent communication needed |
-
-<p align="center">
-  <img src="harness_team.png" alt="Harness Agent Team" width="500">
-</p>
-
-### Architecture Patterns
-
-| Pattern | Description |
-|---------|-------------|
-| Pipeline | Sequential dependent tasks |
-| Fan-out/Fan-in | Parallel independent tasks |
-| Expert Pool | Context-dependent selective invocation |
-| Producer-Reviewer | Generation followed by quality review |
-| Supervisor | Central agent with dynamic task distribution |
-| Hierarchical Delegation | Top-down recursive delegation |
-
-## Output
-
-Files generated by Harness:
-
-```
-your-project/
-├── .claude/
-│   ├── agents/          # Agent definition files
-│   │   ├── analyst.md
-│   │   ├── builder.md
-│   │   └── qa.md
-│   └── skills/          # Skill files
-│       ├── analyze/
-│       │   └── skill.md
-│       └── build/
-│           ├── skill.md
-│           └── references/
+```text
+Translate this Claude-style harness into a Codex-native workflow.
 ```
 
-## Use Cases — Try These Prompts
-
-Copy any prompt below into Claude Code after installing Harness:
-
-**Deep Research**
-```
-Build a harness for deep research. I need an agent team that can investigate
-any topic from multiple angles — web search, academic sources, community
-sentiment — then cross-validate findings and produce a comprehensive report.
+```text
+Build a reusable Codex skill for this repeated code review workflow.
 ```
 
-**Website Development**
-```
-Build a harness for full-stack website development. The team should handle
-design, frontend (React/Next.js), backend (API), and QA testing in a
-coordinated pipeline from wireframe to deployment.
+```text
+Generate a role-based prompt pack for this project.
 ```
 
-**Webtoon / Comic Production**
-```
-Build a harness for webtoon episode production. I need agents for story
-writing, character design prompts, panel layout planning, and dialogue
-editing. They should review each other's work for style consistency.
-```
+## Architecture Patterns
 
-**YouTube Content Planning**
-```
-Build a harness for YouTube content creation. The team should research
-trending topics, write scripts, optimize titles/tags for SEO, and plan
-thumbnail concepts — all coordinated by a supervisor agent.
-```
+Codex Harness chooses from these patterns:
 
-**Code Review & Refactoring**
-```
-Build a harness for comprehensive code review. I want parallel agents
-checking architecture, security vulnerabilities, performance bottlenecks,
-and code style — then merging all findings into a single report.
-```
+- `Pipeline` for ordered, step-dependent work
+- `Fan-Out/Fan-In` for parallel analysis and synthesis
+- `Specialist Pool` for router-based expert selection
+- `Draft-Review` for generation plus explicit quality review
+- `Supervisor` for dynamic coordination
+- `Layered Delegation` for multi-level ownership
 
-**Technical Documentation**
-```
-Build a harness that generates API documentation from this codebase.
-Agents should analyze endpoints, write descriptions, generate usage
-examples, and review for completeness.
-```
+See [references/architecture-patterns.md](references/architecture-patterns.md).
 
-**Data Pipeline Design**
-```
-Build a harness for designing data pipelines. I need agents for schema
-design, ETL logic, data validation rules, and monitoring setup that
-delegate sub-tasks hierarchically.
+## Repository Structure
+
+```text
+.
+├── SKILL.md
+├── README.md
+├── README_KO.md
+├── README_JA.md
+├── agents/
+│   └── openai.yaml
+└── references/
+    ├── architecture-patterns.md
+    └── output-blueprints.md
 ```
 
-**Marketing Campaign**
+## Example Output
+
+```text
+<repo>/
+└── .codex-harness/
+    ├── blueprint.md
+    ├── runbook.md
+    ├── prompts/
+    │   ├── orchestrator.md
+    │   ├── analyst.md
+    │   ├── builder.md
+    │   └── reviewer.md
+    └── skills/
+        └── <optional-skill>/
+            ├── SKILL.md
+            └── references/
 ```
-Build a harness for marketing campaign creation. The team should research
-the target market, write ad copy, design visual concepts, and set up
-A/B test plans with iterative quality review.
-```
 
-## Built with Harness
+## Important Notes
 
-### Harness 100
-
-**[revfactory/harness-100](https://github.com/revfactory/harness-100)** — 100 production-ready agent team harnesses across 10 domains, available in both English and Korean (200 packages total). Each harness ships with 4-5 specialist agents, an orchestrator skill, and domain-specific skills — all generated by this plugin. 1,808 markdown files covering content creation, software development, data/AI, business strategy, education, legal, health, and more.
-
-### Research: A/B Testing Harness Effectiveness
-
-**[revfactory/claude-code-harness](https://github.com/revfactory/claude-code-harness)** — A controlled experiment across 15 software engineering tasks measuring the impact of structured pre-configuration on LLM code agent output quality.
-
-| Metric | Without Harness | With Harness | Improvement |
-|--------|:-:|:-:|:-:|
-| Average Quality Score | 49.5 | 79.3 | **+60%** |
-| Win Rate | — | — | **100%** (15/15) |
-| Output Variance | — | — | **-32%** |
-
-Key finding: effectiveness scales with task complexity — the harder the task, the greater the improvement (+23.8 Basic, +29.6 Advanced, +36.2 Expert).
-
-> Full paper: *Hwang, M. (2026). Harness: Structured Pre-Configuration for Enhancing LLM Code Agent Output Quality.*
-
-## Requirements
-
-- [Agent Teams enabled](https://code.claude.com/docs/en/agent-teams): `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`
+- This project is designed for Codex, not Claude Code plugin internals.
+- It does not assume live multi-agent orchestration unless the user explicitly asks for delegated or parallel agent work.
+- The default output is documentation and prompt infrastructure that Codex can reuse reliably in later runs.
 
 ## License
 
-Apache 2.0
+This repository is licensed under Apache 2.0. See [LICENSE](LICENSE).
