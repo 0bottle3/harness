@@ -1,226 +1,140 @@
-<p align="center">
-  <img src="harness_banner.png" alt="Harness Banner" width="600">
-</p>
+# Codex Harness
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.1-brightgreen.svg" alt="Version">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
-  <img src="https://img.shields.io/badge/Claude_Code-Plugin-purple.svg" alt="Claude Code Plugin">
-  <img src="https://img.shields.io/badge/Patterns-6_Architectures-orange.svg" alt="6 Architecture Patterns">
-  <img src="https://img.shields.io/badge/Mode-Agent_Teams-green.svg" alt="Agent Teams">
-  <a href="https://github.com/revfactory/harness/stargazers"><img src="https://img.shields.io/github/stars/revfactory/harness?style=social" alt="GitHub Stars"></a>
-</p>
+リポジトリ、ドメイン、反復ワークフロー向けの Codex ネイティブなハーネスビルダーです。
 
-# Harness
-
-**Agent Team & Skill Architect** — Claude Code プラグイン
-
-[English](README.md) | [한국어](README_KO.md) | **日本語**
-
-ドメインやプロジェクトに最適なハーネスを構成し、専門エージェントを定義し、エージェントが使用するスキルを生成するメタスキル。
+[English](README.md) | [한국어](README_KO.md) | 日本語
 
 ## 概要
 
-Harnessは、Claude Codeのエージェントチームシステムを活用し、複雑なタスクを専門エージェントチームに分解・統制するアーキテクチャツールです。「ハーネスを構成して」と伝えるだけで、ドメインに適したエージェント定義（`.claude/agents/`）とスキル（`.claude/skills/`）を自動生成します。
+Codex Harness は Codex 向けのメタスキルです。プロジェクトを分析し、適切な協業パターンを選び、プロンプトパック、ランブック、再利用可能なスキルなどの軽量な運用成果物を生成します。
+
+このプロジェクトは Claude 専用の `.claude/agents` や `.claude/skills` の構造をそのまま複製するものではありません。同じ考え方を Codex に合う形へ移し替えています。
+
+- 再利用可能な振る舞いを定義する `SKILL.md`
+- リポジトリ内で使える blueprint / runbook
+- 役割ベースのプロンプトパック
+- 反復作業のためのネストしたスキルパッケージ
+
+## 生成できるもの
+
+依頼内容に応じて、次のようなファイルを生成できます。
+
+- `.codex-harness/blueprint.md`
+- `.codex-harness/runbook.md`
+- `.codex-harness/prompts/<role>.md`
+- `.codex-harness/skills/<skill-name>/`
+
+代表的な役割は次の通りです。
+
+- `orchestrator`
+- `analyst`
+- `builder`
+- `reviewer`
 
 ## 主な機能
 
-- **エージェントチーム設計** — パイプライン、ファンアウト/ファンイン、エキスパートプール、プロデューサー-レビューア、スーパーバイザー、階層的委任の6種アーキテクチャパターンに対応
-- **スキル生成** — Progressive Disclosureパターンによるコンテキストの効率的管理を備えたスキルを自動生成
-- **オーケストレーション** — エージェント間のデータ受け渡し、エラーハンドリング、チーム連携プロトコルを内蔵
-- **検証体制** — トリガー検証、ドライランテスト、With-skill vs Without-skill 比較テスト
+- パイプライン、ファンアウト/ファンイン、スペシャリストプール、ドラフト-レビュー、スーパーバイザー、階層委譲から最適な協業パターンを選択
+- 反復作業向けの役割別プロンプトパック生成
+- 後続の Codex 実行でも再利用しやすい repo-local ランブック生成
+- 複数リポジトリで使い回せる Codex スキルパッケージ化
+- Codex の制約を前提にし、未対応のエージェント機能を既定では仮定しない設計
 
 ## ワークフロー
 
-```
-Phase 1: ドメイン分析
-    ↓
-Phase 2: チームアーキテクチャ設計（Agent Teams vs サブエージェント）
-    ↓
-Phase 3: エージェント定義の生成（.claude/agents/）
-    ↓
-Phase 4: スキル生成（.claude/skills/）
-    ↓
-Phase 5: 統合とオーケストレーション
-    ↓
-Phase 6: 検証とテスト
-```
+1. 実際のワークスペースを調査します。
+2. 最小で十分な協業パターンを選びます。
+3. リポジトリローカルの成果物を生成します。
+4. 再利用できるプロンプトとハンドオフ契約を文書化します。
+5. 設計が Codex の制約に合っているかを検証します。
 
 ## インストール
 
-### マーケットプレイス経由
+### 方法 1: このリポジトリから直接使う
 
-#### マーケットプレイスの追加
-```shell
-/plugin marketplace add revfactory/harness
+このリポジトリをそのまま保持し、必要なときに Codex からリポジトリルートを参照します。
+
+### 方法 2: ローカル Codex スキルとしてインストールする
+
+このリポジトリ全体を `codex-harness` という名前でローカルの Codex スキルディレクトリへコピーします。
+
+```bash
+cp -R harness "${CODEX_HOME:-$HOME/.codex}/skills/codex-harness"
 ```
 
-#### プラグインのインストール
-```shell
-/plugin install harness@harness
+その後、Codex がメタデータからスキルを自動検出できます。
+
+## 使用例
+
+次のようなプロンプトで使えます。
+
+```text
+Create a Codex harness for this repository.
 ```
 
-### グローバルスキルとして直接インストール
-
-```shell
-# skillsディレクトリを ~/.claude/skills/harness/ にコピー
-cp -r skills/harness ~/.claude/skills/harness
+```text
+Translate this Claude-style harness into a Codex-native workflow.
 ```
 
-## プラグイン構成
-
-```
-harness/
-├── .claude-plugin/
-│   └── plugin.json                 # プラグインマニフェスト
-├── skills/
-│   └── harness/
-│       ├── SKILL.md                # メインスキル定義（6フェーズワークフロー）
-│       └── references/
-│           ├── agent-design-patterns.md   # 6種のアーキテクチャパターン
-│           ├── orchestrator-template.md   # チーム/サブエージェント オーケストレーターテンプレート
-│           ├── team-examples.md           # 実践チーム構成例 5種
-│           ├── skill-writing-guide.md     # スキル作成ガイド
-│           ├── skill-testing-guide.md     # テスト・評価方法論
-│           └── qa-agent-guide.md          # QAエージェント統合ガイド
-└── README.md
+```text
+Build a reusable Codex skill for this repeated code review workflow.
 ```
 
-## 使い方
-
-Claude Codeで以下のように呼び出します：
-
-```
-Build a harness for this project
-Design an agent team for this domain
-Set up a harness
+```text
+Generate a role-based prompt pack for this project.
 ```
 
-### 実行モード
+## アーキテクチャパターン
 
-| モード | 説明 | 推奨ケース |
-|--------|------|------------|
-| **Agent Teams**（デフォルト） | TeamCreate + SendMessage + TaskCreate | エージェント2名以上、コラボレーションが必要な場合 |
-| **サブエージェント** | Agentツール直接呼び出し | 単発タスク、エージェント間通信不要の場合 |
+Codex Harness は次のパターンから選択します。
 
-<p align="center">
-  <img src="harness_team.png" alt="Harness Agent Team" width="500">
-</p>
+- `Pipeline`: 手順が順序依存の作業
+- `Fan-Out/Fan-In`: 並列分析して最後に統合する作業
+- `Specialist Pool`: ルーターが専門家を選ぶ作業
+- `Draft-Review`: 草案生成と明示的レビューが必要な作業
+- `Supervisor`: 動的な調整が必要な作業
+- `Layered Delegation`: 多層の責務分担が必要な作業
 
-### アーキテクチャパターン
+詳しくは [references/architecture-patterns.md](references/architecture-patterns.md) を参照してください。
 
-| パターン | 説明 |
-|----------|------|
-| パイプライン | 順次依存タスク |
-| ファンアウト/ファンイン | 並列独立タスク |
-| エキスパートプール | 状況に応じた選択的呼び出し |
-| プロデューサー-レビューア | 生成後の品質レビュー |
-| スーパーバイザー | 中央エージェントによる動的タスク分配 |
-| 階層的委任 | 上位→下位への再帰的委任 |
+## リポジトリ構成
 
-## 出力
-
-Harnessが生成するファイル：
-
-```
-your-project/
-├── .claude/
-│   ├── agents/          # エージェント定義ファイル
-│   │   ├── analyst.md
-│   │   ├── builder.md
-│   │   └── qa.md
-│   └── skills/          # スキルファイル
-│       ├── analyze/
-│       │   └── skill.md
-│       └── build/
-│           ├── skill.md
-│           └── references/
+```text
+.
+├── SKILL.md
+├── README.md
+├── README_KO.md
+├── README_JA.md
+├── agents/
+│   └── openai.yaml
+└── references/
+    ├── architecture-patterns.md
+    └── output-blueprints.md
 ```
 
-## ユースケース — そのまま使えるプロンプト
+## 出力例
 
-Harnessインストール後、以下のプロンプトをClaude Codeにコピーしてお使いください：
-
-**ディープリサーチ**
-```
-Build a harness for deep research. I need an agent team that can investigate
-any topic from multiple angles — web search, academic sources, community
-sentiment — then cross-validate findings and produce a comprehensive report.
-```
-
-**ウェブサイト制作**
-```
-Build a harness for full-stack website development. The team should handle
-design, frontend (React/Next.js), backend (API), and QA testing in a
-coordinated pipeline from wireframe to deployment.
-```
-
-**ウェブトゥーン制作**
-```
-Build a harness for webtoon episode production. I need agents for story
-writing, character design prompts, panel layout planning, and dialogue
-editing. They should review each other's work for style consistency.
+```text
+<repo>/
+└── .codex-harness/
+    ├── blueprint.md
+    ├── runbook.md
+    ├── prompts/
+    │   ├── orchestrator.md
+    │   ├── analyst.md
+    │   ├── builder.md
+    │   └── reviewer.md
+    └── skills/
+        └── <optional-skill>/
+            ├── SKILL.md
+            └── references/
 ```
 
-**YouTube コンテンツ企画**
-```
-Build a harness for YouTube content creation. The team should research
-trending topics, write scripts, optimize titles/tags for SEO, and plan
-thumbnail concepts — all coordinated by a supervisor agent.
-```
+## 注意点
 
-**コードレビュー**
-```
-Build a harness for comprehensive code review. I want parallel agents
-checking architecture, security vulnerabilities, performance bottlenecks,
-and code style — then merging all findings into a single report.
-```
-
-**技術ドキュメント作成**
-```
-Build a harness that generates API documentation from this codebase.
-Agents should analyze endpoints, write descriptions, generate usage
-examples, and review for completeness.
-```
-
-**データパイプライン設計**
-```
-Build a harness for designing data pipelines. I need agents for schema
-design, ETL logic, data validation rules, and monitoring setup that
-delegate sub-tasks hierarchically.
-```
-
-**マーケティングキャンペーン**
-```
-Build a harness for marketing campaign creation. The team should research
-the target market, write ad copy, design visual concepts, and set up
-A/B test plans with iterative quality review.
-```
-
-## Harnessで構築されたプロジェクト
-
-### Harness 100
-
-**[revfactory/harness-100](https://github.com/revfactory/harness-100)** — 10ドメイン、100のプロダクションレディなエージェントチームハーネス（英韓200パッケージ）。各ハーネスには4〜5名の専門エージェント、オーケストレータースキル、ドメイン特化スキルが含まれており、すべて本プラグインで生成されました。コンテンツ制作、ソフトウェア開発、データ/AI、ビジネス戦略、教育、法律、ヘルスケアなど1,808のMarkdownファイル。
-
-### 研究：Harness適用前後のA/Bテスト
-
-**[revfactory/claude-code-harness](https://github.com/revfactory/claude-code-harness)** — 15のソフトウェアエンジニアリング課題を対象とした統制実験で、構造化された事前設定がLLMコードエージェントの出力品質に与える影響を測定しました。
-
-| 指標 | Harness未適用 | Harness適用 | 改善 |
-|------|:-:|:-:|:-:|
-| 平均品質スコア | 49.5 | 79.3 | **+60%** |
-| 勝率 | — | — | **100%** (15/15) |
-| 出力分散 | — | — | **-32%** |
-
-主な発見：課題の難易度が高いほど改善効果が増大（Basic +23.8、Advanced +29.6、Expert +36.2）。
-
-> 論文全文：*Hwang, M. (2026). Harness: Structured Pre-Configuration for Enhancing LLM Code Agent Output Quality.*
-
-## 要件
-
-- [Agent Teams機能の有効化](https://code.claude.com/docs/en/agent-teams)：`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`
+- このプロジェクトは Claude Code プラグイン内部ではなく、Codex 向けに設計されています。
+- ユーザーが明示的に委譲や並列エージェント作業を求めない限り、ライブのマルチエージェントオーケストレーションは前提にしません。
+- 既定の成果物は文書とプロンプト基盤であり、後続の Codex 実行でも安定して再利用できることを重視しています。
 
 ## ライセンス
 
-Apache 2.0
+このリポジトリは Apache 2.0 ライセンスです。詳細は [LICENSE](LICENSE) を参照してください。
